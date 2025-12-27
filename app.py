@@ -5,61 +5,68 @@ import os
 
 app = Flask(__name__)
 
-# ---- SAFE FILE PATH ----
+# ---------- SAFE FILE PATH ----------
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_FILE = os.path.join(BASE_DIR, "business.json")
 
+
 def load_data():
+    # Extra safety: check file exists
+    if not os.path.exists(DATA_FILE):
+        return None
     with open(DATA_FILE, "r", encoding="utf-8") as f:
         return json.load(f)
 
-# ---- HANDLE BOTH GET & POST ----
+
+# ---------- ROUTE ----------
 @app.route("/", methods=["GET", "POST"])
 def bot():
 
-    # Handle GET request safely (ngrok / browser)
+    # Render / browser health check
     if request.method == "GET":
         return "Bot is running", 200
 
-    try:
-        incoming_msg = request.values.get("Body", "")
-        if not incoming_msg:
-            return "OK", 200
+    incoming_msg = request.values.get("Body")
+    if not incoming_msg:
+        return "OK", 200
 
-        msg = incoming_msg.lower()
-        data = load_data()
+    data = load_data()
+    if not data:
+        return "Business data missing", 200
 
-        if "timing" in msg:
-            reply = f"We are open from {data['timings']} ⏰"
+    msg = incoming_msg.lower()
 
-        elif "haircut" in msg:
-            reply = f"Haircut price is {data['services']['haircut']} 💇‍♂️"
+    if "timing" in msg:
+        reply = f"We are open from {data['timings']} ⏰"
 
-        elif "facial" in msg:
-            reply = f"Facial price is {data['services']['facial']} 💆‍♀️"
+    elif "haircut" in msg:
+        reply = f"Haircut price is {data['services'].get('haircut', 'Not available')} 💇‍♂️"
 
-        elif "contact" in msg:
-            reply = f"Contact us at {data['contact']} 📞"
+    elif "facial" in msg:
+        reply = f"Facial price is {data['services'].get('facial', 'Not available')} 💆‍♀️"
 
-        else:
-            reply = (
-                f"Hi 👋 Welcome to {data['name']}\n\n"
-                "You can ask about:\n"
-                "- Timings\n"
-                "- Haircut price\n"
-                "- Facial price\n"
-                "- Contact details"
-            )
+    elif "contact" in msg:
+        reply = f"Contact us at {data['contact']} 📞"
 
-        resp = MessagingResponse()
-        resp.message(reply)
-        return str(resp)
+    else:
+        reply = (
+            f"Hi 👋 Welcome to {data['name']}\n\n"
+            "You can ask about:\n"
+            "- Timings\n"
+            "- Haircut price\n"
+            "- Facial price\n"
+            "- Contact details"
+        )
 
-    except Exception as e:
-        print("ERROR:", e)
-        return "ERROR", 500
+    resp = MessagingResponse()
+    resp.message(reply)
+    return str(resp)
 
 
+# ---------- RENDER ENTRY POINT ----------
 if __name__ == "__main__":
-    app.run(host="0.0.0.0,port=10000")
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host="0.0.0.0", port=port)
+
+
 
