@@ -1,0 +1,9 @@
+{
+  "name": "Glow Salon",
+  "timings": "10 AM - 8 PM",
+  "services": {
+    "haircut": "₹300",
+    "facial": "₹800"
+  },
+  "contact": "9876543210"
+}
